@@ -6,11 +6,12 @@
   "author": "Ludo",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ludoo0/itslearning-mcp.git"
+    "url": "git+https://github.com/Ludoo0/schul-mcp.git",
+    "directory": "packages/itslearning-mcp"
   },
-  "homepage": "https://github.com/Ludoo0/itslearning-mcp#readme",
+  "homepage": "https://github.com/Ludoo0/schul-mcp/tree/main/packages/itslearning-mcp#readme",
   "bugs": {
-    "url": "https://github.com/Ludoo0/itslearning-mcp/issues"
+    "url": "https://github.com/Ludoo0/schul-mcp/issues"
   },
   "keywords": [
     "mcp",

@@ -5,10 +5,19 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Never post real data from a WebUntis account** – no names, messages, course titles, IDs, tokens or screenshots of real content.
+        **Never post real data from a school account** – no names, messages, course titles, IDs, tokens or screenshots of real content.
         Describe the *shape* of the problem instead. The output of `bun run smoke --details` contains only counts and masked structure and is safe to share.
 
-        **Redaction leaks (personal data visible to the agent) are security issues** – please report them privately, see [SECURITY.md](../blob/master/SECURITY.md).
+        **Redaction leaks (personal data visible to the agent) are security issues** – please report them privately, see [SECURITY.md](../blob/main/SECURITY.md).
+  - type: dropdown
+    id: server
+    attributes:
+      label: Which server?
+      options:
+        - untis-mcp (WebUntis)
+        - itslearning-mcp (itslearning)
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
@@ -24,7 +33,7 @@ body:
     id: version
     attributes:
       label: Version
-      placeholder: e.g. 0.1.0 / commit sha / ghcr.io/ludoo0/untis-mcp:0.1.0
+      placeholder: e.g. 0.3.2 / commit sha / ghcr.io/ludoo0/itslearning-mcp:0.3.2
     validations:
       required: true
   - type: dropdown

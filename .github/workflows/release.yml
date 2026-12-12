@@ -1,0 +1,159 @@
+name: Release
+
+# Triggered by a package version tag, e.g.
+#   git tag untis-mcp-v0.1.1 && git push origin untis-mcp-v0.1.1
+#   git tag itslearning-mcp-v0.3.3 && git push origin itslearning-mcp-v0.3.3
+# Publishes a multi-arch image to GHCR (ghcr.io/ludoo0/<package>, same names as before the monorepo)
+# and creates a GitHub release with the matching CHANGELOG section of that package.
+#
+# Dry run: start it manually ("Run workflow", or `gh workflow run release.yml -f package=untis-mcp`).
+# It runs the complete pipeline but pushes nothing and creates no release.
+
+on:
+  push:
+    tags: ["untis-mcp-v*.*.*", "itslearning-mcp-v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to dry-run
+        required: true
+        type: choice
+        options: [untis-mcp, itslearning-mcp]
+
+permissions:
+  contents: read
+
+jobs:
+  meta:
+    name: Resolve package
+    runs-on: ubuntu-latest
+    outputs:
+      package: ${{ steps.resolve.outputs.package }}
+      version: ${{ steps.resolve.outputs.version }}
+      description: ${{ steps.resolve.outputs.description }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Resolve package and version
+        id: resolve
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_PACKAGE: ${{ inputs.package }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            PACKAGE="${GITHUB_REF_NAME%-v*}"
+            TAG_VERSION="${GITHUB_REF_NAME##*-v}"
+          else
+            PACKAGE="$INPUT_PACKAGE"
+          fi
+          if [ ! -f "packages/$PACKAGE/package.json" ]; then
+            echo "::error::Unknown package '$PACKAGE'"; exit 1
+          fi
+          PKG_VERSION="$(bun -e "console.log((await Bun.file('packages/$PACKAGE/package.json').json()).version)")"
+          DESCRIPTION="$(bun -e "console.log((await Bun.file('packages/$PACKAGE/package.json').json()).description)")"
+          if [ "$EVENT" = "push" ] && [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match packages/$PACKAGE/package.json version $PKG_VERSION"
+            exit 1
+          fi
+          {
+            echo "package=$PACKAGE"
+            echo "version=$PKG_VERSION"
+            echo "description=$DESCRIPTION"
+          } >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Typecheck & tests
+    needs: meta
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/${{ needs.meta.outputs.package }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun test
+
+  image:
+    name: Publish image to GHCR
+    needs: [meta, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ needs.meta.outputs.package }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.meta.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.meta.outputs.version }}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=${{ needs.meta.outputs.package }}
+            org.opencontainers.image.description=${{ needs.meta.outputs.description }}
+            org.opencontainers.image.licenses=MIT
+
+      - name: Build and push (dry run → build only)
+        uses: docker/build-push-action@v7
+        with:
+          context: packages/${{ needs.meta.outputs.package }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ needs.meta.outputs.package }}
+          cache-to: type=gha,mode=max,scope=${{ needs.meta.outputs.package }}
+
+  github-release:
+    name: GitHub release
+    needs: [meta, image]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Extract release notes from the package CHANGELOG.md
+        env:
+          PACKAGE: ${{ needs.meta.outputs.package }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            /^## \[/ { if (found) exit; if (index($0, "[" v "]")) { found=1; next } }
+            found { print }
+          ' "packages/$PACKAGE/CHANGELOG.md" > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "::error::No section for $VERSION in packages/$PACKAGE/CHANGELOG.md"
+            exit 1
+          fi
+          printf '\n---\n\nDocker image: `ghcr.io/%s/%s:%s`\n' "${GITHUB_REPOSITORY_OWNER,,}" "$PACKAGE" "$VERSION" >> release-notes.md
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PACKAGE: ${{ needs.meta.outputs.package }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$PACKAGE $VERSION" --notes-file release-notes.md --verify-tag

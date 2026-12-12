@@ -46,6 +46,6 @@ docker compose up -d --build
 
 ## Working with the maintainer
 
-- Commits, pushes and any other git/GitHub write operation only after explicit approval (global rules in `~/.claude/CLAUDE.md`). Main branch: `master`.
+- Commits, pushes and any other git/GitHub write operation only after explicit approval (global rules in `~/.claude/CLAUDE.md`). This package lives in the monorepo `schul-mcp` (`packages/untis-mcp`); main branch **`main`**, remote `origin` = github.com/Ludoo0/schul-mcp. Release tags: `untis-mcp-vX.Y.Z`.
 - Real-account tests (`bun run smoke`, `bun run call`, `bun run probe`) are run by the maintainer; they share the masked output.
 - For every redaction gap: reproduce with a structure-only diagnosis, add a regression test with fictional data, then fix.

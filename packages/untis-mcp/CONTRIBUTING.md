@@ -5,8 +5,8 @@ Thanks for your interest! Bug reports, ideas and pull requests are welcome.
 ## Setup
 
 ```bash
-git clone https://github.com/Ludoo0/untis-mcp.git
-cd untis-mcp
+git clone https://github.com/Ludoo0/schul-mcp.git
+cd schul-mcp/packages/untis-mcp
 bun install
 bun run lint        # Biome: lint + formatting check (bun run format fixes formatting)
 bun run typecheck

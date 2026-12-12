@@ -3,15 +3,15 @@
 version: 2
 
 updates:
-  # npm packages managed with Bun (package.json + bun.lock)
+  # npm packages managed with Bun (package.json + bun.lock per package)
   - package-ecosystem: "bun"
-    directory: "/"
+    directories: ["/packages/untis-mcp", "/packages/itslearning-mcp"]
     schedule:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
     groups:
-      # One PR for all non-breaking updates; major updates get their own PRs
+      # One PR per package for all non-breaking updates; major updates get their own PRs
       minor-and-patch:
         update-types: ["minor", "patch"]
     commit-message:
@@ -29,11 +29,14 @@ updates:
     commit-message:
       prefix: "ci"
 
-  # Base image in the Dockerfile (oven/bun)
+  # Base image in the Dockerfiles (oven/bun)
   - package-ecosystem: "docker"
-    directory: "/"
+    directories: ["/packages/untis-mcp", "/packages/itslearning-mcp"]
     schedule:
       interval: "weekly"
       day: "monday"
+    groups:
+      bun-image:
+        patterns: ["*"]
     commit-message:
       prefix: "docker"

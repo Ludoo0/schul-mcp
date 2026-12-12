@@ -1,9 +1,9 @@
 # itslearning-mcp
 
-[![CI](https://github.com/Ludoo0/itslearning-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Ludoo0/itslearning-mcp/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Ludoo0/itslearning-mcp)](https://github.com/Ludoo0/itslearning-mcp/releases/latest)
-[![Docker image](https://img.shields.io/badge/ghcr.io-ludoo0%2Fitslearning--mcp-2496ED?logo=docker&logoColor=white)](https://github.com/Ludoo0/itslearning-mcp/pkgs/container/itslearning-mcp)
-[![License: MIT](https://img.shields.io/github/license/Ludoo0/itslearning-mcp)](LICENSE)
+[![CI](https://github.com/Ludoo0/schul-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Ludoo0/schul-mcp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Ludoo0/schul-mcp?filter=itslearning-mcp-v*&label=release)](https://github.com/Ludoo0/schul-mcp/releases?q=itslearning-mcp&expanded=true)
+[![Docker image](https://img.shields.io/badge/ghcr.io-ludoo0%2Fitslearning--mcp-2496ED?logo=docker&logoColor=white)](https://github.com/users/Ludoo0/packages/container/package/itslearning-mcp)
+[![License: MIT](https://img.shields.io/github/license/Ludoo0/schul-mcp)](LICENSE)
 
 A read-only [Model Context Protocol](https://modelcontextprotocol.io) server for **itslearning**, the learning platform used by many schools. It lets AI agents (Claude, or any other MCP client) read a student's tasks, news, course announcements, messages and course files – and **redacts personal data** before anything leaves the server.
 
@@ -80,8 +80,8 @@ Calendar and planner are unverified against real data (the reference instance do
 ## Quick start (Docker)
 
 ```bash
-git clone https://github.com/Ludoo0/itslearning-mcp.git
-cd itslearning-mcp
+git clone https://github.com/Ludoo0/schul-mcp.git
+cd schul-mcp/packages/itslearning-mcp
 
 # 1. Secrets (secrets/ is ignored by git and by the Docker build)
 cp -r secrets.example secrets

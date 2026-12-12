@@ -1,21 +1,26 @@
-name: CI
+name: Package CI (reusable)
+
+# Called by ci.yml once per package. Each package is self-contained
+# (own package.json, bun.lock, Dockerfile), so it is tested and built in its own folder.
 
 on:
-  push:
-    branches: [master]
-  pull_request:
+  workflow_call:
+    inputs:
+      package:
+        description: Folder name under packages/
+        required: true
+        type: string
 
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   test:
     name: Typecheck & tests
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/${{ inputs.package }}
     steps:
       - uses: actions/checkout@v7
 
@@ -46,8 +51,8 @@ jobs:
       - name: Build image (no push)
         uses: docker/build-push-action@v7
         with:
-          context: .
+          context: packages/${{ inputs.package }}
           push: false
-          tags: itslearning-mcp:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: ${{ inputs.package }}:ci
+          cache-from: type=gha,scope=${{ inputs.package }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.package }}

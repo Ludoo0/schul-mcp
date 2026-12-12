@@ -1,0 +1,12 @@
+# Each package has its own .gitignore as well; this catches the common cases repo-wide.
+node_modules/
+.env
+.env.*
+!.env.example
+secrets/
+.data/
+downloads/
+probe-output/
+.idea/
+.vscode/
+.claude/

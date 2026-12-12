@@ -6,11 +6,12 @@
   "author": "Ludo",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Ludoo0/untis-mcp.git"
+    "url": "git+https://github.com/Ludoo0/schul-mcp.git",
+    "directory": "packages/untis-mcp"
   },
-  "homepage": "https://github.com/Ludoo0/untis-mcp#readme",
+  "homepage": "https://github.com/Ludoo0/schul-mcp/tree/main/packages/untis-mcp#readme",
   "bugs": {
-    "url": "https://github.com/Ludoo0/untis-mcp/issues"
+    "url": "https://github.com/Ludoo0/schul-mcp/issues"
   },
   "keywords": [
     "mcp",

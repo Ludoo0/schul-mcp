@@ -1,0 +1,59 @@
+name: CI
+
+# Runs the checks only for packages whose files changed (plus everything when CI itself changes).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changed packages
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.detect.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect
+        id: detect
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          ALL='["untis-mcp","itslearning-mcp"]'
+          if [ "$EVENT" = "pull_request" ]; then BASE="$BASE_SHA"; else BASE="$BEFORE_SHA"; fi
+          # New branch, force push or first commit: check everything
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "packages=$ALL" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          CHANGED="$(git diff --name-only "$BASE" HEAD)"
+          if echo "$CHANGED" | grep -q '^\.github/workflows/'; then
+            echo "packages=$ALL" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          PKGS="$(echo "$CHANGED" | sed -n 's#^packages/\([^/]*\)/.*#\1#p' | sort -u | jq -R . | jq -sc .)"
+          echo "packages=$PKGS" >> "$GITHUB_OUTPUT"
+          echo "Changed packages: $PKGS"
+
+  package:
+    name: ${{ matrix.package }}
+    needs: changes
+    if: needs.changes.outputs.packages != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.changes.outputs.packages) }}
+    uses: ./.github/workflows/package-ci.yml
+    with:
+      package: ${{ matrix.package }}

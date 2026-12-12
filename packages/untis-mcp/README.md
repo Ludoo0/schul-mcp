@@ -1,9 +1,9 @@
 # untis-mcp
 
-[![CI](https://github.com/Ludoo0/untis-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Ludoo0/untis-mcp/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Ludoo0/untis-mcp)](https://github.com/Ludoo0/untis-mcp/releases/latest)
-[![Docker image](https://img.shields.io/badge/ghcr.io-ludoo0%2Funtis--mcp-2496ED?logo=docker&logoColor=white)](https://github.com/Ludoo0/untis-mcp/pkgs/container/untis-mcp)
-[![License: MIT](https://img.shields.io/github/license/Ludoo0/untis-mcp)](LICENSE)
+[![CI](https://github.com/Ludoo0/schul-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Ludoo0/schul-mcp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Ludoo0/schul-mcp?filter=untis-mcp-v*&label=release)](https://github.com/Ludoo0/schul-mcp/releases?q=untis-mcp&expanded=true)
+[![Docker image](https://img.shields.io/badge/ghcr.io-ludoo0%2Funtis--mcp-2496ED?logo=docker&logoColor=white)](https://github.com/users/Ludoo0/packages/container/package/untis-mcp)
+[![License: MIT](https://img.shields.io/github/license/Ludoo0/schul-mcp)](LICENSE)
 
 Read-only [MCP](https://modelcontextprotocol.io) server for **WebUntis** (school timetable system): lets AI agents read the timetable, timetable changes, homework, exams, absences and messages of a **student account** – with **redaction of personal data**. Only the last names (and abbreviations) of teachers are shown; the student appears as "Ich"/"Me", everybody else as a pseudonym.
 

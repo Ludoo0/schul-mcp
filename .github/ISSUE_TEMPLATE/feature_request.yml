@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest an improvement or a new read-only tool
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These servers are intentionally **read-only** and **privacy-first**. Write operations (submissions, sending messages, excuses, read confirmations, bookings) are out of scope.
+        Please do not include real data from a school account.
+  - type: dropdown
+    id: server
+    attributes:
+      label: Which server?
+      options:
+        - untis-mcp (WebUntis)
+        - itslearning-mcp (itslearning)
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like an agent to be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: Relevant API endpoints (if known)
+      description: See packages/untis-mcp/docs/untis-api.md and packages/itslearning-mcp/docs/itslearning-api.md for the endpoints known so far.

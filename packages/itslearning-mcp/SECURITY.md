@@ -13,7 +13,7 @@ This server processes personal data of students, classmates and teachers. Redact
 
 **Do not open a public issue for security problems or redaction leaks.**
 
-Report privately via GitHub: **Security → Advisories → [Report a vulnerability](https://github.com/Ludoo0/itslearning-mcp/security/advisories/new)** (private vulnerability reporting).
+Report privately via GitHub: **Security → Advisories → [Report a vulnerability](https://github.com/Ludoo0/schul-mcp/security/advisories/new)** (private vulnerability reporting).
 
 Please include:
 - the affected version/commit and transport (stdio/HTTP, Docker or local),

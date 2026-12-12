@@ -26,5 +26,5 @@ First release.
 - Names of people who never appear in a structured field (e.g. parents who did not write a message) are not detected in free text; images and file blobs are not redacted.
 - Parent accounts are not supported.
 
-[Unreleased]: https://github.com/Ludoo0/untis-mcp/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Ludoo0/schul-mcp/compare/untis-mcp-v0.1.0...HEAD
 [0.1.0]: https://github.com/Ludoo0/untis-mcp/releases/tag/v0.1.0
