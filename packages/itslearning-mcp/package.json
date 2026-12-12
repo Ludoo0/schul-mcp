@@ -25,6 +25,10 @@
   ],
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/lib.ts",
+    "./lib": "./src/lib.ts"
+  },
   "engines": {
     "bun": ">=1.4"
   },

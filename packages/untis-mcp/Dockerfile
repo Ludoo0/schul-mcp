@@ -1,10 +1,14 @@
 # untis-mcp – Streamable HTTP on port 3000
 # No bundling: unpdf (pdf.js) and mammoth are imported dynamically at runtime.
+# Build context: repository root (Bun workspace), e.g. `docker build -f packages/untis-mcp/Dockerfile .`
 
 FROM oven/bun:1.4.4-alpine AS deps
 WORKDIR /app
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production
+COPY package.json bun.lock bunfig.toml ./
+COPY packages/untis-mcp/package.json packages/untis-mcp/
+COPY packages/itslearning-mcp/package.json packages/itslearning-mcp/
+COPY packages/schul-mcp/package.json packages/schul-mcp/
+RUN bun install --frozen-lockfile --production --filter untis-mcp
 
 FROM oven/bun:1.4.4-alpine
 WORKDIR /app
@@ -15,8 +19,10 @@ ENV NODE_ENV=production \
     DATA_DIR=/data \
     TZ=Europe/Berlin
 COPY --from=deps /app/node_modules ./node_modules
-COPY package.json tsconfig.json ./
-COPY src ./src
+COPY package.json ./
+COPY packages/untis-mcp/package.json packages/untis-mcp/tsconfig.json packages/untis-mcp/
+COPY packages/untis-mcp/src packages/untis-mcp/src
+WORKDIR /app/packages/untis-mcp
 RUN mkdir -p /data && chown bun:bun /data
 USER bun
 VOLUME /data

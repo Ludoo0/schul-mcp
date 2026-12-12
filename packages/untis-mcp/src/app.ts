@@ -30,20 +30,41 @@ export const INSTRUCTIONS = `Read-only access to the WebUntis account of a stude
 - Privacy: the student appears as "Ich"/"Me", teachers by last name and abbreviation (never first names), all other people as pseudonyms ("Schüler:in-7F3A", "Person-7F3A"). Emails, phone numbers and WebUntis links are removed. Do not try to reconstruct redacted data.
 - Dates are in the school's time zone. The server cannot change anything (no excuses, no replies, no read confirmations).`;
 
-export function createServer(ctx: AppContext): McpServer {
-  const server = new McpServer({ name: "untis-mcp", version: pkg.version }, { instructions: INSTRUCTIONS });
+/** Registers all WebUntis tools on an existing MCP server (also used by the combined schul-mcp server). */
+export function registerUntisTools(server: McpServer, ctx: AppContext) {
   registerOverviewTools(server, ctx);
   registerTimetableTools(server, ctx);
   registerSchoolworkTools(server, ctx);
   registerMessageTools(server, ctx);
   registerFileTools(server, ctx);
+}
+
+export function createServer(ctx: AppContext): McpServer {
+  const server = new McpServer({ name: "untis-mcp", version: pkg.version }, { instructions: INSTRUCTIONS });
+  registerUntisTools(server, ctx);
   return server;
 }
 
-export function createApp(cfg: Config) {
-  registerSecret(cfg.apiKey);
-  const limiter = new Limiter(cfg.maxConcurrency, cfg.minRequestIntervalMs);
-  const session = new UntisSession({ baseUrl: cfg.baseUrl, school: cfg.school, username: cfg.username, login: cfg.login, limiter });
+/** Everything that describes one WebUntis account (no transport/HTTP settings). */
+export type AccountConfig = Omit<Config, "transport" | "host" | "port" | "allowedOrigins" | "apiKey" | "logLevel">;
+
+export type AccountDeps = {
+  /** Shared rate limiter (e.g. one per WebUntis server in multi-user mode). */
+  limiter?: Limiter;
+  fetchImpl?: typeof fetch;
+};
+
+/** Builds the context of one WebUntis account: session, API, redaction and files. */
+export function createAccount(cfg: AccountConfig, deps: AccountDeps = {}) {
+  const limiter = deps.limiter ?? new Limiter(cfg.maxConcurrency, cfg.minRequestIntervalMs);
+  const session = new UntisSession({
+    baseUrl: cfg.baseUrl,
+    school: cfg.school,
+    username: cfg.username,
+    login: cfg.login,
+    limiter,
+    fetchImpl: deps.fetchImpl,
+  });
   const untis = new Untis(session, cfg.cacheTtlS * 1000);
   const people = new PersonRegistry({
     secret: loadOrCreateSecret(cfg.dataDir, cfg.redactionSecret),
@@ -59,5 +80,11 @@ export function createApp(cfg: Config) {
     cache: new FileCache(join(cfg.dataDir, "files")),
   });
   const ctx = createContext({ cfg, untis, redactor: new Redactor(people), files });
+  return { ctx, session };
+}
+
+export function createApp(cfg: Config) {
+  registerSecret(cfg.apiKey, true);
+  const { ctx, session } = createAccount(cfg);
   return { ctx, session, server: createServer(ctx) };
 }

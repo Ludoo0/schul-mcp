@@ -1,0 +1,47 @@
+# schul-mcp – one connector for WebUntis + itslearning (claude.ai custom connector with OAuth)
+#
+# Before the first start: create secrets/ from secrets.example/ (see secrets.example/README.txt)
+# and set PUBLIC_URL (the public https URL behind your TLS reverse proxy, port 443).
+#
+# Prebuilt image:   docker compose pull && docker compose up -d
+# Build locally:    docker compose up -d --build
+# Admin commands:   docker compose exec schul-mcp bun run admin invite create --days 7
+services:
+  schul-mcp:
+    image: ghcr.io/ludoo0/schul-mcp:${SCHUL_MCP_VERSION:-latest}
+    build:
+      context: ../..
+      dockerfile: packages/schul-mcp/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SCHUL_MCP_PORT:-3000}:3000"   # localhost only; a TLS reverse proxy (port 443) must be in front
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL, e.g. https://schule.example.org}
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      SCHUL_MASTER_KEY_FILE: /run/secrets/master_key
+      MCP_API_KEY_FILE: /run/secrets/mcp_api_key
+      OPERATOR_CONTACT: ${OPERATOR_CONTACT:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Optional owner accounts:
+      # UNTIS_QR_URL_FILE: /run/secrets/untis_qr_url
+      # ITSL_BASE_URL: https://yourschool.itslearning.com
+      # ITSL_USERNAME: your.name
+      # ITSL_PASSWORD_FILE: /run/secrets/itsl_password
+    secrets: [master_key, mcp_api_key]
+    volumes:
+      - schul-mcp-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - "no-new-privileges:true"
+
+secrets:
+  master_key:
+    file: ./secrets/master_key
+  mcp_api_key:
+    file: ./secrets/mcp_api_key
+
+volumes:
+  schul-mcp-data:

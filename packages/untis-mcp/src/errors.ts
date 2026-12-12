@@ -11,6 +11,8 @@ export type ErrorCode =
   | "FILE_TOO_LARGE"
   | "NOT_A_FILE"
   | "INVALID_INPUT"
+  | "NOT_CONNECTED"
+  | "RELINK_REQUIRED"
   | "INTERNAL";
 
 /** Error with a message that may safely be shown to the agent (no ids, no raw API texts). */

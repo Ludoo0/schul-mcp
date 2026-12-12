@@ -9,6 +9,8 @@ export type ErrorCode =
   | "FILE_REF_UNKNOWN"
   | "FILE_TOO_LARGE"
   | "NOT_A_FILE"
+  | "NOT_CONNECTED"
+  | "RELINK_REQUIRED"
   | "INTERNAL";
 
 /** Error with a message that may safely be shown to the agent (no ids, no raw API texts). */

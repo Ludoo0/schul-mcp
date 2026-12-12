@@ -137,3 +137,70 @@ describe("TokenStore", () => {
     expect(calls.map((c) => c.grant)).toEqual(["refresh_token"]);
   });
 });
+
+describe("TokenStore with custom persistence (multi-user mode)", () => {
+  const mem = (initial?: string) => {
+    const box = { token: initial, saves: 0 };
+    return {
+      box,
+      persistence: {
+        load: async () => box.token,
+        save: async (t: string) => {
+          box.token = t;
+          box.saves++;
+        },
+      },
+    };
+  };
+
+  test("refresh-token-only account: rotation goes to the persistence, no state.json, no password login", async () => {
+    const { calls, fetchImpl } = tokenServer(() => ({ status: 200, body: { access_token: "A2", refresh_token: "R2", expires_in: 300 } }));
+    const m = mem("R1");
+    const ts = new TokenStore({ ...cfg(), password: "", persistence: m.persistence }, fetchImpl);
+    expect(await ts.getAccessToken()).toBe("A2");
+    expect(calls).toEqual([{ grant: "refresh_token", refresh: "R1" }]);
+    expect(m.box.token).toBe("R2");
+    await expect(stat(join(dir, "state.json"))).rejects.toThrow();
+  });
+
+  test("invalid refresh token without password → RELINK_REQUIRED (fatal, no password attempt)", async () => {
+    const { calls, fetchImpl } = tokenServer(() => ({ status: 400, body: { error: "invalid_grant" } }));
+    const ts = new TokenStore({ ...cfg(), password: "", persistence: mem("R1").persistence }, fetchImpl);
+    const err = await ts.getAccessToken().catch((e) => e);
+    expect(err).toBeInstanceOf(ToolError);
+    expect(err).toMatchObject({ code: "RELINK_REQUIRED", fatal: true });
+    expect(calls.every((c) => c.grant === "refresh_token")).toBe(true);
+    await expect(ts.getAccessToken()).rejects.toMatchObject({ code: "RELINK_REQUIRED" });
+    expect(calls).toHaveLength(1);
+  });
+
+  test("no stored token and no password → RELINK_REQUIRED without any request", async () => {
+    const { calls, fetchImpl } = tokenServer(() => ({ status: 200, body: {} }));
+    const ts = new TokenStore({ ...cfg(), password: "", persistence: mem(undefined).persistence }, fetchImpl);
+    await expect(ts.getAccessToken()).rejects.toMatchObject({ code: "RELINK_REQUIRED" });
+    expect(calls).toHaveLength(0);
+  });
+
+  test("token rotated by another holder meanwhile → retries once with the stored token", async () => {
+    const m = mem("R1");
+    const { calls, fetchImpl } = tokenServer((call) =>
+      call.refresh === "R5"
+        ? { status: 200, body: { access_token: "A6", refresh_token: "R6", expires_in: 300 } }
+        : { status: 400, body: { error: "invalid_grant" } },
+    );
+    const ts = new TokenStore({ ...cfg(), password: "", persistence: m.persistence }, fetchImpl);
+    // load R1 first, then another instance rotates to R5 before our refresh fails
+    const loadOnce = m.persistence.load;
+    let first = true;
+    m.persistence.load = async () => {
+      if (first) {
+        first = false;
+        return loadOnce();
+      }
+      return "R5";
+    };
+    expect(await ts.getAccessToken()).toBe("A6");
+    expect(calls.map((c) => c.refresh)).toEqual(["R1", "R5"]);
+    expect(m.box.token).toBe("R6");
+  });
+});
