@@ -1,52 +1,61 @@
-# Umstellung auf schul-mcp (Phase 6, Schritt für Schritt)
+# Umstellung auf schul-mcp (Phase 6)
 
-Voraussetzung: Branch `feat/multiuser-connector` ist gemergt. Alle Schritte erst nach eigener Entscheidung ausführen.
+Ausgangslage: Stack `schul-mcp` in Dokploy (Compose, deployt mit `Z:\dev\ai\claude-skills\server\schul-briefing\deploy.py`) mit `untis-mcp`, `itslearning-mcp` und `schul-briefing`. Die Stack-Dateien für schul-mcp liegen auf dem Branch `feat/schul-mcp-connector` im Repo `claude-skills`: `compose.yaml` (neuer Service `schul-mcp`, alte Services entfernt), `run.sh` (ein MCP-Server `schule`), `deploy.py` (legt fehlende Secrets an), `SKILL.md` (Tool-Namen).
 
 ## 1. Release
 
-1. Auf GitHub: **Packages** → (nach dem ersten Release) `schul-mcp` → *Package settings* → *Manage Actions access* → Repo `schul-mcp` mit **Write**. Dasselbe für `untis-mcp` und `itslearning-mcp`, falls die einmal aus dem Monorepo released werden.
-2. `git tag schul-mcp-v0.1.0 && git push origin schul-mcp-v0.1.0` → der Release-Workflow baut `ghcr.io/ludoo0/schul-mcp:0.1.0` (amd64 + arm64).
-   Erstes Paket noch nicht vorhanden? Dann legt der erste Push es an (dem Repo gehörend), Schritt 1 entfällt dafür.
+1. PR in `schul-mcp` mergen, dann `git tag -s schul-mcp-v0.1.0 -m "schul-mcp v0.1.0" && git push origin schul-mcp-v0.1.0`.
+2. Release-Workflow abwarten → `ghcr.io/ludoo0/schul-mcp:0.1.0`.
+3. GitHub → Packages → `schul-mcp` → Package settings → **Change visibility → Public** (wie die beiden anderen Images).
 
-## 2. Dokploy (Projekt Schule, Stack schul-mcp)
+## 2. DNS
 
-1. Neuer Service im Compose (neben den alten), Vorlage `packages/schul-mcp/compose.yaml`:
-   - Image `ghcr.io/ludoo0/schul-mcp:0.1.0`, kein veröffentlichter Port, Volume `schul-mcp-data:/data`
-   - File-Mounts: `master_key` (`openssl rand -hex 32`, **zusätzlich getrennt sichern**), `mcp_api_key` (neuer Key)
-   - Env: `PUBLIC_URL=https://schule.ludoo.dev`, `TRUST_PROXY=true`, `SCHUL_MASTER_KEY_FILE`, `MCP_API_KEY_FILE`, `OPERATOR_CONTACT=…`
-   - Härtung wie bei den anderen: `read_only`, `tmpfs /tmp`, `cap_drop: [ALL]`, `no-new-privileges`
-2. Domain `schule.ludoo.dev` → Service-Port 3000, Let's Encrypt, Middleware `schulmcp-ratelimit`. DNS-CNAME auf `cloud01.ludoo.dev` (nur DNS, ohne Proxy, IPv4-Eintrag muss existieren).
-3. Prüfen: `curl https://schule.ludoo.dev/healthz` → 200, `curl -X POST https://schule.ludoo.dev/mcp` → 401 mit `resource_metadata`.
+CNAME `schule.ludoo.dev` → `cloud01.ludoo.dev`, nur DNS (kein Proxy).
 
-## 3. Eigene Konten umziehen (eine Instanz pro Konto!)
+## 3. Deploy
 
-1. Alte Services `untis-mcp` und `itslearning-mcp` **stoppen**.
-2. Entweder Owner-Konten per Env (`UNTIS_QR_URL_FILE`, `ITSL_BASE_URL`, `ITSL_USERNAME`, `ITSL_PASSWORD_FILE`) – dann klappt der Admin-Key sofort –, oder später ganz normal per OAuth verbinden (der gleiche Schulaccount landet beim Owner, wenn er per Env gesetzt ist).
-3. Mit dem Admin-Key testen:
-   ```bash
-   curl -s -X POST https://schule.ludoo.dev/mcp -H "Authorization: Bearer $KEY" \
-     -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
-     -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"untis_overview","arguments":{}}}'
-   ```
+```powershell
+cd Z:\dev\ai\claude-skills\server\schul-briefing
+git checkout feat/schul-mcp-connector
+$env:DOKPLOY_API_KEY = "<Dokploy-API-Key>"
+python deploy.py --no-deploy --set OPERATOR_CONTACT="<Kontakt für die Datenschutz-Seite>"
+```
 
-## 4. Briefing umstellen
+Das lädt Compose und Dateien hoch und legt `schul_master_key` und `schul_mcp_api_key` an (nur wenn sie fehlen). Danach in Dokploy:
 
-In `Z:\dev\ai\claude-skills\server\schul-briefing\` die MCP-Konfiguration auf **einen** Server ändern (`http://schul-mcp:3000/mcp` im internen Netz, Header `Authorization: Bearer <mcp_api_key>`), Tool-Namen bleiben gleich. Deployen mit `deploy.py`, dann im Container `bash /app/run.sh --selftest`.
+1. **Advanced → Mounts:** Wert von `schul_master_key` kopieren und getrennt sichern (Passwortmanager). Ohne ihn sind alle gespeicherten Verbindungen verloren.
+2. **Domains:** die alten Domains `untis-mcp.ludoo.dev` und `itsl-mcp.ludoo.dev` löschen. Neue Domain `schule.ludoo.dev`, Service `schul-mcp`, Port 3000, HTTPS mit Let's Encrypt, Middleware `schulmcp-ratelimit@docker`.
+3. **Deploy** auslösen. Prüfen, dass die alten Container `untis-mcp` und `itslearning-mcp` **nicht** mehr laufen (Dokploy entfernt verwaiste Services nicht immer: sonst in Dokploy → Docker die beiden Container stoppen und löschen). Die beiden dürfen nie gleichzeitig mit `schul-mcp` laufen.
+
+## 4. Prüfen
+
+```bash
+curl https://schule.ludoo.dev/healthz        # 200
+curl -X POST https://schule.ludoo.dev/mcp    # 401
+```
+
+Dokploy → Terminal im Container `schul-briefing`: `bash /app/run.sh --selftest` → `schul-mcp initialize → HTTP 200`, Push kommt an. Danach `FORCE=1 bash /app/run.sh` für ein echtes Briefing.
 
 ## 5. claude.ai und Claude Code
 
-1. claude.ai: alte Connectors entfernen, neuen hinzufügen (Anleitung Teil B in `docs/claude-ai-anleitung.md`).
-2. Claude Code: `claude mcp remove untis -s user`, `claude mcp remove itslearning -s user`, dann entweder per OAuth `claude mcp add --transport http --scope user schule https://schule.ludoo.dev/mcp` + `/mcp` → Authenticate, oder mit Admin-Key `--header "Authorization: Bearer <KEY>"`.
+1. claude.ai → Customize → Connectors: alte Connectors `Untis` / `itslearning` entfernen (falls angelegt). **Add custom connector:** Name `Schule`, URL `https://schule.ludoo.dev/mcp`, ohne Header → Verbinden → auf der Seite mit dem eigenen itslearning-Konto anmelden (kein Einladungscode nötig, das Konto gehört schon dem Owner) → Datenschutz bestätigen.
+2. Claude Code:
+   ```bash
+   claude mcp remove untis -s user
+   claude mcp remove itslearning -s user
+   claude mcp add --transport http --scope user schule https://schule.ludoo.dev/mcp
+   ```
+   Danach in Claude Code `/mcp` → `schule` → Authenticate.
 
-## 6. Einladen
+## 6. Einladen (nach ein paar stabilen Tagen)
 
-```bash
-# Dokploy → Terminal im Container schul-mcp
-bun run admin invite create --days 7 --note "Vorname"
-```
-Code und Link auf die Anleitung weitergeben. Nach ein paar Tagen stabilem Betrieb die alten Services aus dem Stack entfernen.
+Dokploy → Terminal im Container `schul-mcp`: `bun run admin invite create --days 7 --note "Vorname"`. Code plus Link auf `docs/claude-ai-anleitung.md` (Teil B) weitergeben.
+
+## Zurück auf die alten Server
+
+`git checkout main` in `claude-skills`, `python deploy.py`, alte Domains wieder anlegen. Vorher `schul-mcp` stoppen.
 
 ## Notfall
 
-- Nutzer sperren/löschen: `bun run admin user list` → `bun run admin user delete <id>`.
-- Verdacht auf Einbruch: Container stoppen, alle Nutzer bitten, ihr itslearning-Passwort zu ändern und in WebUntis einen neuen QR-Code zu erzeugen (macht gespeicherte Secrets wertlos), Master-Key neu erzeugen, DB löschen.
+- Nutzer löschen: `bun run admin user list` → `bun run admin user delete <id>`.
+- Verdacht auf Einbruch: Container stoppen, alle bitten, ihr itslearning-Passwort zu ändern und in WebUntis einen neuen QR-Code zu erzeugen, Master-Key neu erzeugen, Volume `schul-mcp-data` löschen.
