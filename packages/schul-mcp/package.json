@@ -1,6 +1,6 @@
 {
   "name": "schul-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One read-only MCP server for WebUntis and itslearning, multi-user with OAuth for claude.ai connectors",
   "license": "MIT",
   "author": "Ludo",

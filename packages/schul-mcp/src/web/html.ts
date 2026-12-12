@@ -57,7 +57,9 @@ export function page(title: string, body: string, opts: PageOptions = {}): Respo
       "content-type": "text/html; charset=utf-8",
       "content-security-policy": `default-src 'none'; style-src '${STYLE_HASH}'; img-src 'self' data:; form-action ${formAction}; frame-ancestors 'none'; base-uri 'none'`,
       "x-content-type-options": "nosniff",
-      "referrer-policy": "no-referrer",
+      // Not "no-referrer": with it browsers send `Origin: null` on our own form posts, which the Origin check rejects.
+      // "same-origin" still sends no referrer to other sites.
+      "referrer-policy": "same-origin",
       "cache-control": "no-store",
       ...opts.headers,
     },

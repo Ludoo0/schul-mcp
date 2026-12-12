@@ -44,6 +44,11 @@ test("user name spelling variants map to one identity", async () => {
   expect(itslIdentity(env.app.store, ITSL_URL, " Anna ")).toBe(itslIdentity(env.app.store, ITSL_URL, "anna"));
 });
 
+test("pages keep the Origin header of own form posts (referrer policy same-origin)", async () => {
+  const res = await fetch(`${env.base}/`);
+  expect(res.headers.get("referrer-policy")).toBe("same-origin");
+});
+
 describe("rate limiter", () => {
   test("each key keeps its own window, also when pruning", () => {
     let now = 0;
