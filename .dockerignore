@@ -1,0 +1,15 @@
+# Build context is the repository root (Dockerfiles live in packages/<name>/).
+# Allowlist: only what the images need.
+*
+!package.json
+!bun.lock
+!bunfig.toml
+!packages/*/package.json
+!packages/*/tsconfig.json
+!packages/*/src/**
+# Never in an image: credentials, login state, private data
+**/.env
+**/.env.*
+**/secrets
+**/.data
+**/node_modules

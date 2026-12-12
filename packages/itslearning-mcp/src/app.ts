@@ -4,7 +4,7 @@ import pkg from "../package.json" with { type: "json" };
 import { ApiClient } from "./api/client";
 import { Itslearning } from "./api/endpoints";
 import { Limiter } from "./api/limiter";
-import { TokenStore } from "./auth/tokenStore";
+import { type TokenPersistence, TokenStore } from "./auth/tokenStore";
 import type { Config } from "./config";
 import { type AppContext, createContext } from "./context";
 import { FileCache } from "./files/cache";
@@ -26,7 +26,7 @@ import { registerScheduleTools } from "./tools/schedule";
 import { registerTaskTools } from "./tools/tasks";
 import { WebBrowser } from "./websession/browser";
 
-const INSTRUCTIONS = `Read-only access to an itslearning account (a school learning platform).
+export const INSTRUCTIONS = `Read-only access to an itslearning account (a school learning platform).
 - Start with itslearning_overview (recently overdue and upcoming tasks, recent news, unread messages).
 - Tasks: itslearning_list_tasks, details via itslearning_get_task (elementId).
 - Courses: itslearning_list_courses (courseId); announcements of a course: itslearning_list_bulletins.
@@ -37,8 +37,8 @@ const INSTRUCTIONS = `Read-only access to an itslearning account (a school learn
 - Parent accounts (experimental, unverified): itslearning_list_children lists the children as pseudonyms ("Child-7F3A") with childId; pass childId to itslearning_overview, itslearning_list_tasks and itslearning_list_courses (default: the only child).
 - The server cannot change anything (no submissions, no sending messages).`;
 
-export function createServer(ctx: AppContext): McpServer {
-  const server = new McpServer({ name: "itslearning-mcp", version: pkg.version }, { instructions: INSTRUCTIONS });
+/** Registers all itslearning tools on an existing MCP server (also used by the combined schul-mcp server). */
+export function registerItslearningTools(server: McpServer, ctx: AppContext) {
   registerOverviewTools(server, ctx);
   registerCourseTools(server, ctx);
   registerTaskTools(server, ctx);
@@ -48,16 +48,33 @@ export function createServer(ctx: AppContext): McpServer {
   registerFileTools(server, ctx);
   registerChildTools(server, ctx);
   registerScheduleTools(server, ctx);
+}
+
+export function createServer(ctx: AppContext): McpServer {
+  const server = new McpServer({ name: "itslearning-mcp", version: pkg.version }, { instructions: INSTRUCTIONS });
+  registerItslearningTools(server, ctx);
   return server;
 }
 
-export function createApp(cfg: Config) {
-  registerSecret(cfg.password);
-  registerSecret(cfg.apiKey);
-  const auth = new TokenStore(cfg);
+/** Everything that describes one itslearning account (no transport/HTTP settings). */
+export type AccountConfig = Omit<Config, "transport" | "host" | "port" | "allowedOrigins" | "apiKey" | "logLevel">;
+
+export type AccountDeps = {
+  /** Shared rate limiter (e.g. one per itslearning instance in multi-user mode). */
+  limiter?: Limiter;
+  /** Storage of the rotating refresh token (default: DATA_DIR/state.json). */
+  persistence?: TokenPersistence;
+  fetchImpl?: typeof fetch;
+};
+
+/** Builds the context of one itslearning account: login, API, redaction and files. */
+export function createAccount(cfg: AccountConfig, deps: AccountDeps = {}): AppContext {
+  registerSecret(cfg.password, true);
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  const auth = new TokenStore({ ...cfg, persistence: deps.persistence }, fetchImpl);
   // One shared rate limiter for the REST API and the web interface
-  const limiter = new Limiter(cfg.maxConcurrency, cfg.minRequestIntervalMs);
-  const api = new ApiClient(cfg, auth, fetch, undefined, limiter);
+  const limiter = deps.limiter ?? new Limiter(cfg.maxConcurrency, cfg.minRequestIntervalMs);
+  const api = new ApiClient(cfg, auth, fetchImpl, undefined, limiter);
   const it = new Itslearning(api);
   const labels = getLabels(cfg.redactionLanguage);
   const people = new PersonRegistry({
@@ -68,12 +85,17 @@ export function createApp(cfg: Config) {
     teacherRoleTitles: cfg.teacherRoleTitles,
     labels,
   });
-  const files = new FileService(it, new WebBrowser(limiter), {
+  const files = new FileService(it, new WebBrowser(limiter, fetchImpl), {
     maxBytes: cfg.maxFileMb * 1_048_576,
     cache: new FileCache(join(cfg.dataDir, "files")),
     labels,
   });
   const redactor = new Redactor(people, { keepWords: new Set(cfg.redactionKeepWords) });
-  const ctx = createContext({ cfg, it, redactor, files });
+  return createContext({ cfg, it, redactor, files, fetchImpl });
+}
+
+export function createApp(cfg: Config) {
+  registerSecret(cfg.apiKey, true);
+  const ctx = createAccount(cfg);
   return { ctx, server: createServer(ctx) };
 }

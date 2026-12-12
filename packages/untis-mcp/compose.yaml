@@ -10,7 +10,9 @@
 services:
   untis-mcp:
     image: ghcr.io/ludoo0/untis-mcp:${UNTIS_MCP_VERSION:-latest}
-    build: .
+    build:
+      context: ../..
+      dockerfile: packages/untis-mcp/Dockerfile
     restart: unless-stopped
     ports:
       - "127.0.0.1:${UNTIS_MCP_PORT:-3000}:3000"   # localhost only; put a TLS reverse proxy in front for remote access

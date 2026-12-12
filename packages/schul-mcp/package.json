@@ -1,0 +1,50 @@
+{
+  "name": "schul-mcp",
+  "version": "0.1.0",
+  "description": "One read-only MCP server for WebUntis and itslearning, multi-user with OAuth for claude.ai connectors",
+  "license": "MIT",
+  "author": "Ludo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ludoo0/schul-mcp.git",
+    "directory": "packages/schul-mcp"
+  },
+  "homepage": "https://github.com/Ludoo0/schul-mcp/tree/main/packages/schul-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/Ludoo0/schul-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "webuntis",
+    "itslearning",
+    "school",
+    "oauth",
+    "privacy",
+    "bun"
+  ],
+  "private": true,
+  "type": "module",
+  "engines": {
+    "bun": ">=1.4"
+  },
+  "scripts": {
+    "start": "bun run src/server.ts",
+    "admin": "bun run src/admin.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "biome ci .",
+    "format": "biome check --write ."
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "itslearning-mcp": "workspace:*",
+    "untis-mcp": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@types/bun": "latest",
+    "typescript": "^7.0.2"
+  }
+}

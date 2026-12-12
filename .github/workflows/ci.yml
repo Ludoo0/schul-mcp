@@ -32,17 +32,21 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           BEFORE_SHA: ${{ github.event.before }}
         run: |
-          ALL='["untis-mcp","itslearning-mcp"]'
+          ALL='["untis-mcp","itslearning-mcp","schul-mcp"]'
           if [ "$EVENT" = "pull_request" ]; then BASE="$BASE_SHA"; else BASE="$BEFORE_SHA"; fi
           # New branch, force push or first commit: check everything
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "packages=$ALL" >> "$GITHUB_OUTPUT"; exit 0
           fi
           CHANGED="$(git diff --name-only "$BASE" HEAD)"
-          if echo "$CHANGED" | grep -q '^\.github/workflows/'; then
+          # CI itself, the workspace lockfile or root config changed → everything
+          if echo "$CHANGED" | grep -qE '^(\.github/workflows/|package\.json$|bun\.lock$|bunfig\.toml$|\.dockerignore$)'; then
             echo "packages=$ALL" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          PKGS="$(echo "$CHANGED" | sed -n 's#^packages/\([^/]*\)/.*#\1#p' | sort -u | jq -R . | jq -sc .)"
+          PKGS="$(echo "$CHANGED" | sed -n 's#^packages/\([^/]*\)/.*#\1#p' | sort -u)"
+          # schul-mcp builds on both servers → test it whenever one of them changes
+          if echo "$PKGS" | grep -qE '^(untis-mcp|itslearning-mcp)$'; then PKGS="$(printf '%s\nschul-mcp' "$PKGS" | sort -u)"; fi
+          PKGS="$(echo "$PKGS" | sed '/^$/d' | jq -R . | jq -sc .)"
           echo "packages=$PKGS" >> "$GITHUB_OUTPUT"
           echo "Changed packages: $PKGS"
 

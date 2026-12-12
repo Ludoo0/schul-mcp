@@ -1,7 +1,7 @@
 name: Package CI (reusable)
 
-# Called by ci.yml once per package. Each package is self-contained
-# (own package.json, bun.lock, Dockerfile), so it is tested and built in its own folder.
+# Called by ci.yml once per package. Dependencies are installed once for the Bun workspace (root bun.lock),
+# checks run in the package folder; images are built with the repository root as context.
 
 on:
   workflow_call:
@@ -28,7 +28,8 @@ jobs:
         with:
           bun-version: 1.4.4
 
-      - name: Install dependencies
+      - name: Install dependencies (workspace)
+        working-directory: .
         run: bun install --frozen-lockfile
 
       - name: Lint & format (Biome)
@@ -51,7 +52,8 @@ jobs:
       - name: Build image (no push)
         uses: docker/build-push-action@v7
         with:
-          context: packages/${{ inputs.package }}
+          context: .
+          file: packages/${{ inputs.package }}/Dockerfile
           push: false
           tags: ${{ inputs.package }}:ci
           cache-from: type=gha,scope=${{ inputs.package }}

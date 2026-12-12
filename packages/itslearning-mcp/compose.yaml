@@ -12,7 +12,9 @@
 services:
   itslearning-mcp:
     image: ghcr.io/ludoo0/itslearning-mcp:${ITSLEARNING_MCP_VERSION:-latest}
-    build: .
+    build:
+      context: ../..
+      dockerfile: packages/itslearning-mcp/Dockerfile
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"   # localhost only; put a TLS reverse proxy in front for remote access
