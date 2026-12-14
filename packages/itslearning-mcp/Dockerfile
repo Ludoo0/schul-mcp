@@ -2,7 +2,7 @@
 # No bundling: unpdf (pdf.js) and mammoth are imported dynamically at runtime.
 # Build context: repository root (Bun workspace), e.g. `docker build -f packages/itslearning-mcp/Dockerfile .`
 
-FROM oven/bun:1.4.4-alpine AS deps
+FROM oven/bun:1.4.5-alpine AS deps
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 COPY packages/untis-mcp/package.json packages/untis-mcp/
@@ -10,7 +10,7 @@ COPY packages/itslearning-mcp/package.json packages/itslearning-mcp/
 COPY packages/schul-mcp/package.json packages/schul-mcp/
 RUN bun install --frozen-lockfile --production --filter itslearning-mcp
 
-FROM oven/bun:1.4.4-alpine
+FROM oven/bun:1.4.5-alpine
 WORKDIR /app
 ENV NODE_ENV=production \
     MCP_TRANSPORT=http \
