@@ -44,7 +44,7 @@
     "probe": "bun run scripts/dev/probe.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.10",
     "@types/bun": "latest",
     "typescript": "^7.0.2"
   },
