@@ -15,4 +15,4 @@ Rules:
 - Tool names/schemas/outputs come from the single packages and must not change here.
 - Never store passwords; never log names, school accounts, tokens or content (use `logId`).
 - Tests (`bun test`) use fakes only (`test/helpers.ts`); never contact real itslearning/WebUntis.
-- Commits, pushes and any other git/GitHub write operation only after explicit approval (global rules in `~/.claude/CLAUDE.md`). Main branch **`main`**, release tags `schul-mcp-vX.Y.Z`.
+- Commits, pushes and any other git/GitHub write operation only after explicit approval. Main branch **`main`**, release tags `schul-mcp-vX.Y.Z`.

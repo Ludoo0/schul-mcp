@@ -64,6 +64,6 @@ The maintainer has the server connected in Claude Code as MCP server `itslearnin
 
 ## Working with the maintainer
 
-- Commits, pushes and any other git/GitHub write operation only after explicit approval (global rules in `~/.claude/CLAUDE.md`). This package lives in the monorepo `schul-mcp` (`packages/itslearning-mcp`); main branch **`main`**, remote `origin` = github.com/Ludoo0/schul-mcp. Release tags: `itslearning-mcp-vX.Y.Z`.
+- Commits, pushes and any other git/GitHub write operation only after explicit approval. This package lives in the monorepo `schul-mcp` (`packages/itslearning-mcp`); main branch **`main`**, remote `origin` = github.com/Ludoo0/schul-mcp. Release tags: `itslearning-mcp-vX.Y.Z`.
 - Real-account tests (login, smoke test) are run by the maintainer in their own terminal; they share the (shareable) output.
 - For every redaction gap found: reproduce the cause with a structure-only diagnosis, write a regression test with fictional data, then fix.
