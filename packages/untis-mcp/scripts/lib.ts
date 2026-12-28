@@ -138,8 +138,7 @@ export class CookieJar {
 // ---------- Session ----------
 
 export type RpcResult<T = unknown> =
-  | { ok: true; result: T; status: number }
-  | { ok: false; status: number; code?: number; message: string };
+  { ok: true; result: T; status: number } | { ok: false; status: number; code?: number; message: string };
 
 export class UntisSession {
   readonly jar = new CookieJar();
