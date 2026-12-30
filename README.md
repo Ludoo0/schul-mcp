@@ -5,13 +5,20 @@
 
 Read-only [Model Context Protocol](https://modelcontextprotocol.io) servers for school platforms, usable as a claude.ai connector. They let AI agents (Claude or any other MCP client) read a student's school data, and they **redact personal data** before anything leaves the server.
 
+**Ask things like:**
+- "Which lessons are cancelled tomorrow?"
+- "What homework is due this week?"
+- "When is my next exam?"
+
+> **Unofficial.** This project is not affiliated with, endorsed by or supported by Untis GmbH or itslearning AS. "WebUntis", "Untis" and "itslearning" are trademarks of their owners.
+
 | Package | Platform | Image | Docs |
 |---|---|---|---|
 | [`untis-mcp`](packages/untis-mcp) | WebUntis (timetable, changes, homework, exams, messages) | `ghcr.io/ludoo0/untis-mcp` | [README](packages/untis-mcp/README.md) |
 | [`itslearning-mcp`](packages/itslearning-mcp) | itslearning (tasks, news, announcements, messages, course files) | `ghcr.io/ludoo0/itslearning-mcp` | [README](packages/itslearning-mcp/README.md) |
 | [`schul-mcp`](packages/schul-mcp) | **Both in one server**, multi-user with OAuth for claude.ai connectors (web, desktop, mobile), invite-only | `ghcr.io/ludoo0/schul-mcp` | [README](packages/schul-mcp/README.md) |
 
-**Use it in claude.ai:** step-by-step guide (German) in [docs/claude-ai-anleitung.md](docs/claude-ai-anleitung.md).
+**Use it in claude.ai:** step-by-step guide in [English](docs/claude-ai-guide.md) or [German](docs/claude-ai-anleitung.md). To run your own server, see the [`schul-mcp` README](packages/schul-mcp/README.md#run-docker).
 
 Both servers share the same principles: **read-only** (no submissions, no messages, no confirmations), allowlist outputs instead of raw API responses, pseudonyms for other people, and secrets that never appear in tool output or logs.
 

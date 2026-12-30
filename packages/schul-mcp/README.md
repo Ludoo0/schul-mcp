@@ -4,7 +4,7 @@
 
 It hosts the tools of [`untis-mcp`](../untis-mcp) and [`itslearning-mcp`](../itslearning-mcp) unchanged (same names, schemas, redaction) – per user.
 
-- Setup guide for users (German): [docs/claude-ai-anleitung.md](../../docs/claude-ai-anleitung.md)
+- Setup guide for users: [English](../../docs/claude-ai-guide.md), [German](../../docs/claude-ai-anleitung.md)
 - OAuth requirements and decisions: [docs/claude-ai-oauth.md](../../docs/claude-ai-oauth.md)
 - Security model: [SECURITY.md](SECURITY.md)
 
