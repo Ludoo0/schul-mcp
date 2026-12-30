@@ -18,7 +18,7 @@ Read-only [Model Context Protocol](https://modelcontextprotocol.io) servers for 
 | [`itslearning-mcp`](packages/itslearning-mcp) | itslearning (tasks, news, announcements, messages, course files) | `ghcr.io/ludoo0/itslearning-mcp` | [README](packages/itslearning-mcp/README.md) |
 | [`schul-mcp`](packages/schul-mcp) | **Both in one server**, multi-user with OAuth for claude.ai connectors (web, desktop, mobile), invite-only | `ghcr.io/ludoo0/schul-mcp` | [README](packages/schul-mcp/README.md) |
 
-**Use it in claude.ai:** step-by-step guide in [English](docs/claude-ai-guide.md) or [German](docs/claude-ai-anleitung.md). To run your own server, see the [`schul-mcp` README](packages/schul-mcp/README.md#run-docker).
+**Use it in claude.ai:** step-by-step guide in [English](docs/claude-ai-guide.md) or [German](docs/claude-ai-anleitung.md). To run your own server, see the [`schul-mcp` README](packages/schul-mcp/README.md#run-docker). Background on the design and the redaction: [WebUntis und itslearning per MCP mit Claude verbinden](https://ludoo.dev/blog/webuntis-itslearning-mcp-claude) (article in German).
 
 Both servers share the same principles: **read-only** (no submissions, no messages, no confirmations), allowlist outputs instead of raw API responses, pseudonyms for other people, and secrets that never appear in tool output or logs.
 
